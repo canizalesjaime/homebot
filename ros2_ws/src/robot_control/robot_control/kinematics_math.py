@@ -56,6 +56,23 @@ def skew(v):
         [-y, x, 0]
     ])
 
+
+def inverse_left_jacobian(phi):
+    """Calculate the inverse left Jacobian of SO(3)."""
+    theta = np.linalg.norm(phi)
+
+    S = skew(phi)
+    I = np.eye(3)
+
+    # Small-angle approximation to avoid numerical instability
+    if theta < 1e-4:
+        return I - 0.5 * S + (1.0 / 12.0) * (S @ S)
+
+    a = (1.0 / theta**2 - 1.0 / (2.0 * theta * np.tan(theta / 2.0)))
+
+    return I - 0.5 * S + a * (S @ S)
+
+
 def jacobian(q, kinematic_chain):
     J = []
     # End-effector position in world frame
@@ -275,7 +292,27 @@ def inverse_kinematics_pose(q_curr,p_desired,R_desired,kinematic_chain,
         r_orientation = Rotation.from_matrix(R_error).as_rotvec()
         return np.concatenate([r_position,orientation_weight * r_orientation])
 
-    result = least_squares(residual, x0=q0, jac="2-point",
+    def jac(q):
+        T = forward_kinematics(q, kinematic_chain)
+        R_current = T[:3, :3]
+
+        R_error = R_current @ R_desired.T
+
+        phi = Rotation.from_matrix(R_error).as_rotvec()
+
+        # Existing geometric Jacobian
+        J = jacobian(q, kinematic_chain)
+
+        J_v = J[:3, :]
+        J_w = J[3:, :]
+
+        # Convert angular velocity Jacobian into
+        # rotation vector residual Jacobian
+        J_orientation = inverse_left_jacobian(phi) @ J_w
+
+        return np.vstack([J_v,orientation_weight * J_orientation])
+
+    result = least_squares(residual, x0=q0, jac=jac,
                            bounds=(lower_limits, upper_limits), method="trf",
                            max_nfev=max_iterations, ftol=1e-10, xtol=1e-10,
                            gtol=1e-10)
