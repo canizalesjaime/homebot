@@ -294,17 +294,15 @@ def inverse_kinematics_pose(q_curr,p_desired,R_desired,kinematic_chain,
 
     def jac(q):
         T = forward_kinematics(q, kinematic_chain)
+        
         R_current = T[:3, :3]
-
         R_error = R_current @ R_desired.T
-
         phi = Rotation.from_matrix(R_error).as_rotvec()
 
-        # Existing geometric Jacobian
         J = jacobian(q, kinematic_chain)
 
-        J_v = J[:3, :]
-        J_w = J[3:, :]
+        J_v = J[:3, :] #velocity jacobian 
+        J_w = J[3:, :] #angular jacobian
 
         # Convert angular velocity Jacobian into
         # rotation vector residual Jacobian
