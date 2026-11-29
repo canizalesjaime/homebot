@@ -9,7 +9,7 @@ from rclpy.action import ActionServer, CancelResponse, GoalResponse
 
 
 import robot_control.paths
-from robot_control.kinematics_math import load_kinematic_chain,inverse_kinematics_position, get_joint_limits
+from robot_control.kinematics_math import load_kinematic_chain,inverse_kinematics_position, get_joint_limits, inverse_kinematics_pose
 from arm import Arm 
 from robot_interfaces.action import MoveArm
 from robot_interfaces.srv import CalculateIK
@@ -146,8 +146,12 @@ class ArmNode(Node):
             q_curr = convert_real2viz_angles(self.curr_angles)
 
             # Calculate IK with joint limits.,Returns URDF joint angles in radians, or None.
-            solution_viz = inverse_kinematics_position(q_curr,p_desired,self.kinematic_chain,self.lower_limits,self.upper_limits)
-
+            #solution_viz = inverse_kinematics_position(q_curr,p_desired,self.kinematic_chain,self.lower_limits,self.upper_limits)
+            r_desired = np.array([[1,0,0],
+                                  [0,1,0],
+                                  [0,0,1]]) # match world frame for now
+            solution_viz = inverse_kinematics_pose(q_curr,p_desired,r_desired,
+                                                   self.kinematic_chain,self.lower_limits,self.upper_limits)
             if solution_viz is None:
                 response.success = False
                 response.joint_angles = []
