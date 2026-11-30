@@ -25,11 +25,15 @@ class ArmTeleopNode(Node):
             self.get_logger().info('Waiting for MoveArm action server...')
 
 
-    def move_to_position(self,x,y,z):
+    def move_to_position(self,x,y,z,roll,pitch,yaw):
         request = CalculateIK.Request()
         request.x = x
         request.y = y
         request.z = z
+
+        request.roll = roll
+        request.pitch = pitch
+        request.yaw = yaw
 
         future = self.ik_client.call_async(request)
         rclpy.spin_until_future_complete(self, future)
@@ -120,12 +124,16 @@ def main(args=None):
                     x = float(input("Enter x (meters): "))
                     y = float(input("Enter y (meters): "))
                     z = float(input("Enter z (meters): "))
-                    node.move_to_position(x, y, z)
+                    roll = float(input("Enter roll (degrees): "))
+                    pitch = float(input("Enter pitch (degrees): "))
+                    yaw = float(input("Enter yaw (degrees): "))
+                    node.move_to_position(x, y, z,roll,pitch,yaw)
             else:
                 print("incorrect mode")
             
-        elif args[0]=="IK" and len(args)==4:
-            node.move_to_position(float(args[1]), float(args[2]), float(args[3]))
+        elif args[0]=="IK" and len(args)==7:
+            node.move_to_position(float(args[1]), float(args[2]), float(args[3]),
+                                  float(args[4]), float(args[5]), float(args[6]) )
         
         elif args[0] == "FK" and len(args)==7:
             node.move([int(args[1]), int(args[2]), int(args[3]),

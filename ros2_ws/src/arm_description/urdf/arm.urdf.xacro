@@ -349,6 +349,6 @@
     <parent link="gripper2_link"/>
     <child link="tool_link"/>
 
-    <origin xyz="-0.05 0 0" rpy="0 0 0"/>
+    <origin xyz="-0.05 0 0" rpy="0 0 3.14159"/>
 </joint>
 </robot>

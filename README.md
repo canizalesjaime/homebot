@@ -157,15 +157,15 @@ docker exec -it ros2-container bash
 12. launch robot_description and ros2 launch rplidar_ros rplidar_c1_launch.py
 13. ros2 service call /calculate_ik robot_interfaces/srv/CalculateIK "{x: 0.1, y: 0.0, z: 0.2}"
 14. ros2 action send_goal /move_arm robot_interfaces/action/MoveArm "{angles: [30, 30, 30, 30, 30, 30]}"
+15. ros2 run robot_control arm_teleop IK .1 .1 .25 0 -90 0
 
 
 # To Do (phase 1)
-1. one motor slower(left motor from homebots frame)and laggy and ticks seem weird, fix in code by analyzing ticks-differential-drive/odom in rviz(turn to action), then implement inverse kinematics(test with tennis navigation)
+1. one motor slower(left motor from homebots frame)and laggy and ticks seem weird, fix in code by analyzing ticks-differential-drive/odom in rviz(turn to action), then implement inverse kinematics(test with tennis navigation), try different motor
 2. network between computer, and homebot(ros_ip) for faster rviz. Look into networking and firewalls and other security features,modify /etc/hosts file(try kubuntu for better networking) ?
 3. slam for homebot (bno055, motor encoders, lidar)
-4. inverse kinematics for orientation of end effector arm
-5. fix dockerfile humble_pi on pi (image on dockerhub works fine (jazzy_pi))
-6. add camera to docker and rviz
+4. add camera to docker and rviz(maybe get a camera thats easier to work with)
+5. improve inverse kinematics so that less goals fail(works better when you do not consider orientation goals)
 
 # Phase 2
 1. get stereo camera

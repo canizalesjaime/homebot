@@ -1,6 +1,7 @@
 import math
 import time
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import rclpy
 from rclpy.node import Node
@@ -141,15 +142,14 @@ class ArmNode(Node):
 
     def ik_callback(self, request, response):
         p_desired = np.array([request.x,request.y,request.z], dtype=float)
+        r_desired = Rotation.from_euler("xyz",[request.roll, request.pitch, request.yaw],
+                                         degrees=True).as_matrix()
 
         try:
             q_curr = convert_real2viz_angles(self.curr_angles)
 
             # Calculate IK with joint limits.,Returns URDF joint angles in radians, or None.
             #solution_viz = inverse_kinematics_position(q_curr,p_desired,self.kinematic_chain,self.lower_limits,self.upper_limits)
-            r_desired = np.array([[1,0,0],
-                                  [0,1,0],
-                                  [0,0,1]]) # match world frame for now
             solution_viz = inverse_kinematics_pose(q_curr,p_desired,r_desired,
                                                    self.kinematic_chain,self.lower_limits,self.upper_limits)
             if solution_viz is None:

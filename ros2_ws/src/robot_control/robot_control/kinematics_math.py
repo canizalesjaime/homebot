@@ -310,6 +310,7 @@ def inverse_kinematics_pose(q_curr,p_desired,R_desired,kinematic_chain,
 
         return np.vstack([J_v,orientation_weight * J_orientation])
 
+    #you can also change to jac="2-point"
     result = least_squares(residual, x0=q0, jac=jac,
                            bounds=(lower_limits, upper_limits), method="trf",
                            max_nfev=max_iterations, ftol=1e-10, xtol=1e-10,
