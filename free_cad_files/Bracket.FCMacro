@@ -1,0 +1,68 @@
+# FreeCAD macro: approximate bracket reconstructed from supplied dimensions.
+# All dimensions in mm. Run in FreeCAD's Macro menu.
+import FreeCAD as App
+import Part, Sketcher, math
+from FreeCAD import Vector
+
+THICKNESS = 15.0
+SMALL_DIAMETER = 6.0
+LARGE_DIAMETER = 8.0
+# Estimated hole locations, measured from left and bottom edges.
+SMALL_CENTERS = [(10, 8), (10, 23)]
+LARGE_CENTER = (52, 104)
+INNER_BASE = 52.0
+INNER_HEIGHT = 50.0
+INNER_ORIGIN = (62.0, 30.0)
+INNER_RADIUS = 3.0
+
+doc = App.newDocument('ReplicaBracket')
+body = doc.addObject('PartDesign::Body', 'Body')
+sk = doc.addObject('Sketcher::SketchObject', 'Profile')
+body.addObject(sk)
+def v(p): return Vector(p[0], p[1], 0)
+def line(a,b): sk.addGeometry(Part.LineSegment(v(a),v(b)),False)
+def arc(a,m,b): sk.addGeometry(Part.Arc(v(a),v(m),v(b)),False)
+def bez(points):
+    c = Part.BezierCurve(); c.setPoles([v(p) for p in points]); sk.addGeometry(c.toBSpline(),False)
+# Outer contour: 210 x 116 bounding box. Straight bottom and near-vertical left leg.
+line((5,0),(205,0))
+arc((205,0),(208.5355339,1.4644661),(210,5))
+line((210,5),(210,13))
+arc((210,13),(208.5355339,16.5355339),(205,18))
+bez([(205,18),(148,18),(127,38),(61,110)])
+bez([(61,110),(57,114),(55,116),(51,116)])
+bez([(51,116),(45,116),(42,112),(41,106)])
+line((41,106),(34,39))
+bez([(34,39),(33,32),(30,30),(24,30)])
+line((24,30),(5,30))
+arc((5,30),(1.4644661,28.5355339),(0,25))
+line((0,25),(0,5))
+arc((0,5),(1.4644661,1.4644661),(5,0))
+# Rounded right triangle. The theoretical sharp-corner legs are 52 x 50.
+x,y=INNER_ORIGIN
+pts=[(x,y),(x+INNER_BASE,y),(x,y+INNER_HEIGHT)]
+def unit(a):
+    n=math.hypot(*a); return (a[0]/n,a[1]/n)
+def add(a,b,s=1): return (a[0]+s*b[0],a[1]+s*b[1])
+rounds=[]
+for i,p in enumerate(pts):
+    a=unit(add(pts[(i-1)%3],p,-1)); b=unit(add(pts[(i+1)%3],p,-1))
+    theta=math.acos(a[0]*b[0]+a[1]*b[1]); d=INNER_RADIUS/math.tan(theta/2)
+    bis=unit(add(a,b)); center=add(p,bis,INNER_RADIUS/math.sin(theta/2))
+    rounds.append((add(p,a,d),add(center,bis,-INNER_RADIUS),add(p,b,d)))
+for i,(a,m,b) in enumerate(rounds):
+    arc(a,m,b); line(b,rounds[(i+1)%3][0])
+for p in SMALL_CENTERS:
+    sk.addGeometry(Part.Circle(v(p),Vector(0,0,1),SMALL_DIAMETER/2),False)
+sk.addGeometry(Part.Circle(v(LARGE_CENTER),Vector(0,0,1),LARGE_DIAMETER/2),False)
+doc.recompute()
+pad=body.newObject('PartDesign::Pad','Pad'); pad.Profile=sk; pad.Length=THICKNESS
+doc.recompute()
+sk.Visibility=False
+if pad.Shape.isNull() or not pad.Shape.isValid() or len(pad.Shape.Solids)!=1:
+    App.Console.PrintError('Bracket pad failed validation; inspect Profile.\n')
+else:
+    App.Console.PrintMessage('Bracket generated. Verify fit and hole positions before printing.\n')
+if App.GuiUp:
+    import FreeCADGui as Gui
+    Gui.activeDocument().activeView().viewAxonometric(); Gui.activeDocument().activeView().fitAll()
